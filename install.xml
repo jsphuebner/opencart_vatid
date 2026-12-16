@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<modification>
+  <name>EU VAT ID verification</name>
+  <code>vat_id_verification</code>
+  <version>1.0.0</version>
+  <author>OpenCart VAT ID</author>
+  <link>https://github.com/jsphuebner/opencart_vatid</link>
+
+  <file path="catalog/controller/checkout/payment_address.php">
+    <operation error="abort">
+      <search><![CDATA[$this->session->data['payment_address'] = $this->model_account_address->getAddress($this->request->post['address_id']);]]></search>
+      <add position="before" offset="1"><![CDATA[
+				if (!$json) {
+					$this->load->model('extension/module/vat_id');
+					$vat_error = $this->model_extension_module_vat_id->validate($this->model_account_address->getAddress($this->request->post['address_id']));
+					if ($vat_error) {
+						$this->load->language('extension/module/vat_id');
+						$json['error']['warning'] = $this->language->get($vat_error);
+					}
+				}
+      ]]></add>
+    </operation>
+    <operation error="abort">
+      <search><![CDATA[$address_id = $this->model_account_address->addAddress($this->customer->getId(), $this->request->post);]]></search>
+      <add position="before" offset="1"><![CDATA[
+				if (!$json) {
+					$this->load->model('extension/module/vat_id');
+					$vat_address = array('country_id' => $this->request->post['country_id'], 'custom_field' => isset($this->request->post['custom_field']['address']) ? $this->request->post['custom_field']['address'] : array());
+					$vat_error = $this->model_extension_module_vat_id->validate($vat_address);
+					if ($vat_error) {
+						$this->load->language('extension/module/vat_id');
+						$json['error']['warning'] = $this->language->get($vat_error);
+					}
+				}
+      ]]></add>
+    </operation>
+  </file>
+
+  <file path="catalog/controller/checkout/guest.php">
+    <operation error="abort">
+      <search><![CDATA[$this->session->data['account'] = 'guest';]]></search>
+      <add position="before" offset="1"><![CDATA[
+		if (!$json) {
+			$this->load->model('extension/module/vat_id');
+			$vat_address = array('country_id' => $this->request->post['country_id'], 'custom_field' => isset($this->request->post['custom_field']['address']) ? $this->request->post['custom_field']['address'] : array());
+			$vat_error = $this->model_extension_module_vat_id->validate($vat_address);
+			if ($vat_error) {
+				$this->load->language('extension/module/vat_id');
+				$json['error']['warning'] = $this->language->get($vat_error);
+			}
+		}
+      ]]></add>
+    </operation>
+  </file>
+
+  <file path="catalog/controller/checkout/register.php">
+    <operation error="abort">
+      <search><![CDATA[$customer_id = $this->model_account_customer->addCustomer($this->request->post);]]></search>
+      <add position="before" offset="1"><![CDATA[
+		if (!$json) {
+			$this->load->model('extension/module/vat_id');
+			$vat_address = array('country_id' => $this->request->post['country_id'], 'custom_field' => isset($this->request->post['custom_field']['address']) ? $this->request->post['custom_field']['address'] : array());
+			$vat_error = $this->model_extension_module_vat_id->validate($vat_address);
+			if ($vat_error) {
+				$this->load->language('extension/module/vat_id');
+				$json['error']['warning'] = $this->language->get($vat_error);
+			}
+		}
+      ]]></add>
+    </operation>
+  </file>
+
+  <file path="catalog/controller/checkout/confirm.php">
+    <operation error="abort">
+      <search><![CDATA[$order_data = array();]]></search>
+      <add position="before" offset="1"><![CDATA[
+		if (!$redirect && isset($this->session->data['payment_address'])) {
+			require_once DIR_SYSTEM . 'library/vat_id.php';
+			$vat_id = new VatId($this->registry);
+			if ($vat_id->number($this->session->data['payment_address']) !== '' && !$vat_id->verified($this->session->data['payment_address'])) {
+				$this->load->language('extension/module/vat_id');
+				$this->session->data['error'] = $this->language->get('error_vat_id_recheck');
+				$redirect = $this->url->link('checkout/checkout', '', true);
+			}
+		}
+      ]]></add>
+    </operation>
+  </file>
+
+  <file path="system/library/cart/tax.php">
+    <operation error="abort">
+      <search><![CDATA[private $tax_rates = array();]]></search>
+      <add position="after"><![CDATA[
+	private $vat_id_registry;
+      ]]></add>
+    </operation>
+    <operation error="abort">
+      <search><![CDATA[public function __construct($registry) {]]></search>
+      <add position="after"><![CDATA[
+		$this->vat_id_registry = $registry;
+      ]]></add>
+    </operation>
+    <operation error="abort">
+      <search><![CDATA[foreach ($this->tax_rates[$tax_class_id] as $tax_rate) {]]></search>
+      <add position="after"><![CDATA[
+				require_once DIR_SYSTEM . 'library/vat_id.php';
+				$vat_id = new \VatId($this->vat_id_registry);
+				if ($vat_id->exemptRate($tax_rate['tax_rate_id'])) {
+					continue;
+				}
+      ]]></add>
+    </operation>
+  </file>
+</modification>
