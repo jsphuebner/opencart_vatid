@@ -5,7 +5,7 @@ This OCMOD extension targets the standard OpenCart 3.0.3.8 checkout. It checks a
 ## Installation
 
 1. Create a **text**, **address** custom field for the VAT ID under Customers → Custom Fields, and enable it for the appropriate customer groups. Note its numeric ID. Leave it optional if customers without a VAT ID should be able to check out.
-2. Edit `upload/system/config/vat_id.php`: set `field_id` to that ID (the default is `1`), and list the OpenCart **tax rate IDs** representing VAT in `tax_rate_ids`, for example `array(3, 5)`. The default empty list exempts no tax. Do not list non-VAT taxes. Make sure the store country in Settings is correct.
+2. Edit `upload/system/config/vat_id.php`: set `field_id` to that ID (the default is `1`), and list the OpenCart **tax rate IDs** representing VAT in `tax_rate_ids`. The default list contains all 23 VAT rates (IDs 88-110) of the original shop; replace it with your own VAT rate IDs (find them in `oc_tax_rate` or via `tax_rate_id=` in the tax rate edit URL). Do not list non-VAT taxes. Make sure the store country in Settings is correct.
 3. Zip `install.xml` and the `upload` directory at the root of an archive named, for example, `vat_id.ocmod.zip`. Upload it using Extensions → Installer, then refresh Extensions → Modifications. Check the modification log for errors.
 4. Ensure PHP cURL is installed and the server can reach `https://ec.europa.eu` over HTTPS. Test guest, registration and existing-address checkouts with the store's tax configuration.
 
