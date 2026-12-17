@@ -13,6 +13,8 @@ The number must include its country prefix and match the billing country (use `E
 
 VIES checks VAT registration, not customer identity or the legal eligibility of a particular supply. The merchant must confirm the tax rules, delivery evidence and record-keeping requirements for their business. This extension does not perform a qualified name/address check or retain official validation evidence. It is not designed for custom checkout implementations, admin/API-created orders, or OpenCart 2 or 4.
 
+The exemption itself no longer depends on the checkout hooks: when the tax is calculated for a foreign billing address with a VAT ID, the number is verified on demand (a failed check is not repeated for 5 minutes). Failures to reach VIES are written to the OpenCart error log.
+
 ## Troubleshooting
 
 If tax is not removed: refresh Extensions → Modifications and check the log; confirm `field_id` points at the field used at checkout; check that the shipping country equals the billing country (for shippable orders) and differs from the store country; and verify the VAT rate IDs of the tax class used by the products are listed in `tax_rate_ids`. Re-enter the billing address after changing settings, because the verification is kept in the checkout session.

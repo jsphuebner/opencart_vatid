@@ -50,6 +50,20 @@ class VatId {
 		if ($number === '') {
 			return '';
 		}
+		$error = $this->check($address, $country_code, $number);
+		if ($error) {
+			$session->data['vat_id_failed'] = array('number' => $number, 'country_id' => isset($address['country_id']) ? $address['country_id'] : 0, 'time' => time());
+			if ($error === 'error_vat_id_unavailable' && $this->registry->get('log')) {
+				$this->registry->get('log')->write('VAT ID verification unavailable for ' . $number);
+			}
+		} else {
+			unset($session->data['vat_id_failed']);
+		}
+		return $error;
+	}
+
+	private function check($address, $country_code, $number) {
+		$session = $this->registry->get('session');
 
 		$prefix = substr($number, 0, 2);
 		$countries = array('AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'ES', 'FI', 'FR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'XI');
@@ -96,19 +110,52 @@ class VatId {
 		return '';
 	}
 
+	private function ensureVerified($address) {
+		if ($this->verified($address)) {
+			return true;
+		}
+
+		$number = $this->number($address);
+		if ($number === '' || empty($address['country_id'])) {
+			return false;
+		}
+
+		$session = $this->registry->get('session');
+		$db = $this->registry->get('db');
+		if (!$db) {
+			return false;
+		}
+
+		if (isset($session->data['vat_id_failed']) && $session->data['vat_id_failed']['number'] === $number &&
+			$session->data['vat_id_failed']['country_id'] == $address['country_id'] && $session->data['vat_id_failed']['time'] >= time() - 300) {
+			return false;
+		}
+
+		$query = $db->query("SELECT iso_code_2 FROM `" . DB_PREFIX . "country` WHERE country_id = '" . (int)$address['country_id'] . "'");
+		if (!$query->num_rows) {
+			return false;
+		}
+
+		$this->validate($address, $query->row['iso_code_2']);
+		return $this->verified($address);
+	}
+
 	public function exemptRate($rate_id) {
 		$session = $this->registry->get('session');
 		$config = $this->registry->get('config');
 		$cart = $this->registry->get('cart');
 		if (!$cart || !in_array((int)$rate_id, array_map('intval', $this->settings['tax_rate_ids']), true) ||
-			empty($session->data['payment_address']) || !$this->verified($session->data['payment_address'])) {
+			empty($session->data['payment_address'])) {
 			return false;
 		}
 		$address = $session->data['payment_address'];
 		if (empty($address['country_id']) || $address['country_id'] == $config->get('config_country_id')) {
 			return false;
 		}
-		return !$cart->hasShipping() || (!empty($session->data['shipping_address']['country_id']) &&
-			$session->data['shipping_address']['country_id'] == $address['country_id']);
+		if ($cart->hasShipping() && (empty($session->data['shipping_address']['country_id']) ||
+			$session->data['shipping_address']['country_id'] != $address['country_id'])) {
+			return false;
+		}
+		return $this->ensureVerified($address);
 	}
 }

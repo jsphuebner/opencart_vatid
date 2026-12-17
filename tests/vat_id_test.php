@@ -81,4 +81,21 @@ $GLOBALS['status'] = 503;
 check($vat->validate($address, 'DE') === 'error_vat_id_unavailable', 'HTTP error accepted');
 check($vat->validate($address, 'FR') === 'error_vat_id_invalid', 'mismatched billing country accepted');
 check($vat->validate(array('custom_field' => array()), 'DE') === '', 'empty optional field rejected');
+
+class TestDb {
+	public $queries = 0;
+	public function query($sql) { $this->queries++; return (object)array('num_rows' => 1, 'row' => array('iso_code_2' => 'DE')); }
+}
+define('DB_PREFIX', 'oc_');
+$registry->values['db'] = new TestDb();
+$registry->values['cart']->shipping = true;
+$registry->values['session']->data = array('payment_address' => $address, 'shipping_address' => array('country_id' => 2));
+$GLOBALS['response'] = '{"isValid":true,"userError":"VALID"}';
+$GLOBALS['status'] = 200;
+check($vat->exemptRate(3), 'lazy verification did not exempt VAT');
+$registry->values['session']->data = array('payment_address' => $address, 'shipping_address' => array('country_id' => 2));
+$GLOBALS['response'] = '{"isValid":false,"userError":"INVALID"}';
+check(!$vat->exemptRate(3), 'invalid number exempted by lazy verification');
+$GLOBALS['response'] = '{"isValid":true,"userError":"VALID"}';
+check(!$vat->exemptRate(3), 'failed verification retried immediately');
 echo "VAT ID tests passed\n";
