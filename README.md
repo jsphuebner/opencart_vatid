@@ -18,3 +18,5 @@ The exemption itself no longer depends on the checkout hooks: when the tax is ca
 ## Troubleshooting
 
 If tax is not removed: refresh Extensions → Modifications and check the log; confirm `field_id` points at the field used at checkout; check that the shipping country equals the billing country (for shippable orders) and differs from the store country; and verify the VAT rate IDs of the tax class used by the products are listed in `tax_rate_ids`. Re-enter the billing address after changing settings, because the verification is kept in the checkout session.
+
+If an invalid VAT ID produces no error message at all, the checkout hooks were not applied: open Extensions → Modifications → Clear/Log (the OCMOD log) and search for `NOT FOUND`, which names the file/operation that another modification or a custom one-page checkout has changed. Custom checkout extensions that replace `checkout/guest`, `checkout/register` or `checkout/payment_address` bypass the hooks; the tax exemption still works through the tax library, but the error message needs an equivalent call to `model_extension_module_vat_id->validate()` in that checkout.

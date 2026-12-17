@@ -7,7 +7,7 @@
   <link>https://github.com/jsphuebner/opencart_vatid</link>
 
   <file path="catalog/controller/checkout/payment_address.php">
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[$this->session->data['payment_address'] = $this->model_account_address->getAddress($this->request->post['address_id']);]]></search>
       <add position="before" offset="1"><![CDATA[
 				if (!$json) {
@@ -20,7 +20,7 @@
 				}
       ]]></add>
     </operation>
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[$address_id = $this->model_account_address->addAddress($this->customer->getId(), $this->request->post);]]></search>
       <add position="before" offset="1"><![CDATA[
 				if (!$json) {
@@ -37,7 +37,7 @@
   </file>
 
   <file path="catalog/controller/checkout/guest.php">
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[$this->session->data['account'] = 'guest';]]></search>
       <add position="before" offset="1"><![CDATA[
 		if (!$json) {
@@ -54,7 +54,7 @@
   </file>
 
   <file path="catalog/controller/checkout/register.php">
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[$customer_id = $this->model_account_customer->addCustomer($this->request->post);]]></search>
       <add position="before" offset="1"><![CDATA[
 		if (!$json) {
@@ -71,7 +71,7 @@
   </file>
 
   <file path="catalog/controller/checkout/confirm.php">
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[$order_data = array();]]></search>
       <add position="before" offset="1"><![CDATA[
 		if (!$redirect && isset($this->session->data['payment_address'])) {
@@ -88,25 +88,21 @@
   </file>
 
   <file path="system/library/cart/tax.php">
-    <operation error="abort">
-      <search><![CDATA[private $tax_rates = array();]]></search>
-      <add position="after"><![CDATA[
-	private $vat_id_registry;
-      ]]></add>
-    </operation>
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[public function __construct($registry) {]]></search>
       <add position="after"><![CDATA[
 		$this->vat_id_registry = $registry;
       ]]></add>
     </operation>
-    <operation error="abort">
+    <operation error="skip">
       <search><![CDATA[foreach ($this->tax_rates[$tax_class_id] as $tax_rate) {]]></search>
       <add position="after"><![CDATA[
-				require_once DIR_SYSTEM . 'library/vat_id.php';
-				$vat_id = new \VatId($this->vat_id_registry);
-				if ($vat_id->exemptRate($tax_rate['tax_rate_id'])) {
-					continue;
+				if (isset($this->vat_id_registry)) {
+					require_once DIR_SYSTEM . 'library/vat_id.php';
+					$vat_id = new \VatId($this->vat_id_registry);
+					if ($vat_id->exemptRate($tax_rate['tax_rate_id'])) {
+						continue;
+					}
 				}
       ]]></add>
     </operation>
