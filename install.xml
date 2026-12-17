@@ -85,6 +85,12 @@
 
   <file path="system/library/cart/tax.php">
     <operation error="skip">
+      <search><![CDATA[private $db;]]></search>
+      <add position="after"><![CDATA[
+	private $vat_id_registry;
+      ]]></add>
+    </operation>
+    <operation error="skip">
       <search><![CDATA[public function __construct($registry) {]]></search>
       <add position="after"><![CDATA[
 		$this->vat_id_registry = $registry;
