@@ -9,7 +9,23 @@ class VatId {
 	}
 
 	public function fieldId() {
-		return (int)$this->settings['field_id'];
+		if ((int)$this->settings['field_id']) {
+			return (int)$this->settings['field_id'];
+		}
+
+		static $detected = null;
+		if ($detected === null) {
+			$detected = 0;
+			$db = $this->registry->get('db');
+			$config = $this->registry->get('config');
+			if ($db && $config) {
+				$query = $db->query("SELECT cf.custom_field_id FROM `" . DB_PREFIX . "custom_field` cf LEFT JOIN `" . DB_PREFIX . "custom_field_description` cfd ON (cf.custom_field_id = cfd.custom_field_id) WHERE cf.location = 'address' AND cf.type = 'text' AND cf.status = '1' AND cfd.language_id = '" . (int)$config->get('config_language_id') . "' AND (cfd.name LIKE '%VAT%' OR cfd.name LIKE '%USt%' OR cfd.name LIKE '%Umsatzsteuer%') ORDER BY cf.sort_order ASC, cf.custom_field_id ASC LIMIT 1");
+				if ($query->num_rows) {
+					$detected = (int)$query->row['custom_field_id'];
+				}
+			}
+		}
+		return $detected;
 	}
 
 	public function number($address) {
