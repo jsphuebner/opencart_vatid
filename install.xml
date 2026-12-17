@@ -12,10 +12,9 @@
       <add position="before" offset="1"><![CDATA[
 				if (!$json) {
 					$this->load->model('extension/module/vat_id');
-					$vat_error = $this->model_extension_module_vat_id->validate($this->model_account_address->getAddress($this->request->post['address_id']));
+					$vat_error = $this->model_extension_module_vat_id->validate($this->model_account_address->getAddress($this->request->post['address_id']), false);
 					if ($vat_error) {
-						$this->load->language('extension/module/vat_id');
-						$json['error']['warning'] = $this->language->get($vat_error);
+						$json['error']['warning'] = $vat_error['message'];
 					}
 				}
       ]]></add>
@@ -28,8 +27,7 @@
 					$vat_address = array('country_id' => $this->request->post['country_id'], 'custom_field' => isset($this->request->post['custom_field']['address']) ? $this->request->post['custom_field']['address'] : array());
 					$vat_error = $this->model_extension_module_vat_id->validate($vat_address);
 					if ($vat_error) {
-						$this->load->language('extension/module/vat_id');
-						$json['error']['warning'] = $this->language->get($vat_error);
+						$json['error'][$vat_error['field']] = $vat_error['message'];
 					}
 				}
       ]]></add>
@@ -45,8 +43,7 @@
 			$vat_address = array('country_id' => $this->request->post['country_id'], 'custom_field' => isset($this->request->post['custom_field']['address']) ? $this->request->post['custom_field']['address'] : array());
 			$vat_error = $this->model_extension_module_vat_id->validate($vat_address);
 			if ($vat_error) {
-				$this->load->language('extension/module/vat_id');
-				$json['error']['warning'] = $this->language->get($vat_error);
+				$json['error'][$vat_error['field']] = $vat_error['message'];
 			}
 		}
       ]]></add>
@@ -62,8 +59,7 @@
 			$vat_address = array('country_id' => $this->request->post['country_id'], 'custom_field' => isset($this->request->post['custom_field']['address']) ? $this->request->post['custom_field']['address'] : array());
 			$vat_error = $this->model_extension_module_vat_id->validate($vat_address);
 			if ($vat_error) {
-				$this->load->language('extension/module/vat_id');
-				$json['error']['warning'] = $this->language->get($vat_error);
+				$json['error'][$vat_error['field']] = $vat_error['message'];
 			}
 		}
       ]]></add>

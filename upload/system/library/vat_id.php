@@ -83,8 +83,8 @@ class VatId {
 		$curl = curl_init($url);
 		curl_setopt_array($curl, array(
 			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_CONNECTTIMEOUT => 5,
-			CURLOPT_TIMEOUT => 15,
+			CURLOPT_CONNECTTIMEOUT => 4,
+			CURLOPT_TIMEOUT => 8,
 			CURLOPT_FOLLOWLOCATION => false,
 			CURLOPT_SSL_VERIFYPEER => true,
 			CURLOPT_SSL_VERIFYHOST => 2
